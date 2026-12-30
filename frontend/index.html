@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MarginIQ — Dynamic Pricing &amp; Margin Optimizer</title>
+  <meta name="description" content="Business analytics and dynamic pricing optimizer using hybrid rules and log-log demand elasticity to protect and grow retail profit margins.">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const saved = localStorage.getItem("color-scheme");
+      document.querySelector('meta[name="color-scheme"]').content = saved || "light dark";
+    } catch (_) {
+      /* Ignore storage errors */
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 17l6-6 4 4 8-8"></path>
+            <path d="M17 7h4v4"></path>
+          </svg>
+        </span>
+        <div>
+          <div class="brand-name">MarginIQ</div>
+          <div class="brand-sub">Pricing Intelligence</div>
+        </div>
+        <button type="button" class="icon-btn mobile-only" id="close-sidebar-btn" aria-label="Close navigation">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <nav class="nav-list" aria-label="Sections">
+        <button type="button" class="nav-item is-active" data-view="overview" aria-current="page">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Overview</span>
+        </button>
+        <button type="button" class="nav-item" data-view="queue">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Approval Queue</span>
+          <span class="nav-badge" id="nav-pending-badge">0</span>
+        </button>
+        <button type="button" class="nav-item" data-view="catalog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg>
+          <span>Catalog &amp; Market</span>
+        </button>
+        <button type="button" class="nav-item" data-view="simulator">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          <span>What-If Simulator</span>
+        </button>
+        <button type="button" class="nav-item" data-view="audit">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span>Audit Log</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-meta">
+          <span class="meta-label">Engine</span>
+          <span class="meta-value">Hybrid Rules + OLS</span>
+        </div>
+        <div class="sidebar-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="reset-demo-btn" title="Restore baseline sample dataset">
+            Reset demo
+          </button>
+          <button type="button" class="icon-btn theme-toggle" id="theme-toggle-btn" aria-label="Toggle color theme">
+            <span class="theme-icon-light" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </span>
+            <span class="theme-icon-dark" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+            </span>
+            <span class="visually-hidden theme-label-to-dark">Switch to dark theme</span>
+            <span class="visually-hidden theme-label-to-light">Switch to light theme</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main workspace -->
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="icon-btn mobile-only" id="open-sidebar-btn" aria-label="Open navigation">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+          </button>
+          <div>
+            <h1 class="page-title" id="page-title">Overview</h1>
+            <p class="page-subtitle" id="page-subtitle">Margin performance, risk signals, and profit lift opportunities</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <label class="strategy-control" for="strategy-select">
+            <span class="strategy-label">Strategy</span>
+            <select id="strategy-select" class="select-input">
+              <option value="profit_max">Maximize Profit</option>
+              <option value="margin_protect">Protect Margin</option>
+              <option value="competitive_match">Stay Competitive</option>
+              <option value="volume_clear">Clear Inventory</option>
+            </select>
+          </label>
+          <button type="button" class="btn btn-primary" id="run-engine-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            <span>Run Engine</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="main-content" class="main-content">
+        <!-- View 1: Overview -->
+        <section id="view-overview" class="view is-active" aria-labelledby="page-title">
+          <div class="kpi-grid" id="overview-kpis"></div>
+
+          <div class="chart-grid-2">
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">30-Day Revenue &amp; Gross Profit</h2>
+                  <p class="panel-desc">Daily net sales compared against gross profit after fees and shipping</p>
+                </div>
+                <div class="legend-inline">
+                  <span class="legend-item"><span class="swatch swatch-primary"></span>Gross Profit</span>
+                  <span class="legend-item"><span class="swatch swatch-secondary"></span>Revenue</span>
+                </div>
+              </div>
+              <div class="chart-host" id="trend-chart"></div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Margin vs. Target by Category</h2>
+                  <p class="panel-desc">Actual realized gross margin against category targets</p>
+                </div>
+                <div class="legend-inline">
+                  <span class="legend-item"><span class="swatch swatch-primary"></span>Actual %</span>
+                  <span class="legend-item"><span class="swatch swatch-target"></span>Target %</span>
+                </div>
+              </div>
+              <div class="chart-host" id="category-chart"></div>
+            </article>
+          </div>
+
+          <div class="chart-grid-asymmetric">
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Price Position vs. Margin Matrix</h2>
+                  <p class="panel-desc">Click any SKU bubble to inspect and simulate in the What-If tool</p>
+                </div>
+                <div class="legend-inline">
+                  <span class="legend-item"><span class="swatch swatch-healthy"></span>Healthy</span>
+                  <span class="legend-item"><span class="swatch swatch-warn"></span>Watch / Undercut</span>
+                  <span class="legend-item"><span class="swatch swatch-danger"></span>Margin risk</span>
+                </div>
+              </div>
+              <div class="chart-host" id="scatter-chart"></div>
+            </article>
+
+            <article class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Top Profit Opportunities</h2>
+                  <p class="panel-desc">Highest 30-day profit lift proposals waiting review</p>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" id="view-all-queue-btn">View all</button>
+              </div>
+              <div id="overview-top-recs" class="mini-rec-list"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- View 2: Approval Queue -->
+        <section id="view-queue" class="view" hidden aria-labelledby="page-title">
+          <div class="toolbar">
+            <div class="filter-pills" role="tablist" aria-label="Filter recommendations by status">
+              <button type="button" class="pill is-active" data-rec-status="pending" role="tab" aria-selected="true">Pending</button>
+              <button type="button" class="pill" data-rec-status="approved" role="tab" aria-selected="false">Approved</button>
+              <button type="button" class="pill" data-rec-status="overridden" role="tab" aria-selected="false">Overridden</button>
+              <button type="button" class="pill" data-rec-status="rejected" role="tab" aria-selected="false">Rejected</button>
+              <button type="button" class="pill" data-rec-status="all" role="tab" aria-selected="false">All</button>
+            </div>
+            <div class="toolbar-actions">
+              <select id="rec-signal-filter" class="select-input" aria-label="Filter by pricing signal">
+                <option value="">All signals</option>
+                <option value="margin_floor">Margin floor</option>
+                <option value="scarcity_lift">Low-stock lift</option>
+                <option value="clearance_markdown">Clearance markdown</option>
+                <option value="competitor_undercut">Competitor undercut</option>
+                <option value="headroom_capture">Headroom capture</option>
+                <option value="elasticity_opt">Elasticity optimal</option>
+              </select>
+              <button type="button" class="btn btn-secondary btn-sm" id="bulk-approve-safe-btn">
+                Approve positive lifts
+              </button>
+            </div>
+          </div>
+
+          <div id="queue-summary" class="summary-strip"></div>
+          <div id="queue-list" class="rec-card-list"></div>
+        </section>
+
+        <!-- View 3: Catalog & Competitors -->
+        <section id="view-catalog" class="view" hidden aria-labelledby="page-title">
+          <div class="toolbar">
+            <div class="search-group">
+              <input type="search" id="catalog-search" class="text-input" placeholder="Search SKU, product name, or category..." aria-label="Search catalog">
+              <select id="catalog-category-filter" class="select-input" aria-label="Filter by category">
+                <option value="">All categories</option>
+              </select>
+              <select id="catalog-status-filter" class="select-input" aria-label="Filter by status">
+                <option value="">All statuses</option>
+                <option value="healthy">Healthy</option>
+                <option value="undercut">Undercut</option>
+                <option value="margin_risk">Margin risk</option>
+                <option value="low_stock">Low stock</option>
+                <option value="overstock">Overstock</option>
+              </select>
+            </div>
+            <div class="toolbar-actions">
+              <button type="button" class="btn btn-ghost btn-sm" id="import-csv-btn">Import CSV</button>
+              <a class="btn btn-ghost btn-sm" href="/api/export/prices.csv" download="marginiq-prices.csv">Export CSV</a>
+              <button type="button" class="btn btn-primary btn-sm" id="add-sku-btn">+ Add SKU</button>
+            </div>
+          </div>
+
+          <div class="panel panel-flush">
+            <div tabindex="0" role="region" aria-labelledby="catalog-table-caption" class="table-wrapper">
+              <table id="catalog-table" class="data-table catalog-table">
+                <caption id="catalog-table-caption" class="visually-hidden">Product catalog with cost, selling price, gross margin, stock cover, and competitor comparison</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" data-type="text"><button type="button" commandfor="catalog-table" command="--sort" aria-description="Sortable">SKU / Product</button></th>
+                    <th scope="col" data-type="text"><button type="button" commandfor="catalog-table" command="--sort" aria-description="Sortable">Category</button></th>
+                    <th scope="col" data-type="number"><button type="button" commandfor="catalog-table" command="--sort" aria-description="Sortable">Cost + Fees</button></th>
+                    <th scope="col" data-type="number"><button type="button" commandfor="catalog-table" command="--sort" aria-description="Sortable">Price</button></th>
+                    <th scope="col" data-type="number"><button type="button" commandfor="catalog-table" command="--sort" aria-description="Sortable">Margin %</button></th>
+                    <th scope="col" data-type="number"><button type="button" commandfor="catalog-table" command="--sort" aria-description="Sortable">Comp. Gap</button></th>
+                    <th scope="col" data-type="number"><button type="button" commandfor="catalog-table" command="--sort" aria-description="Sortable">Stock Cover</button></th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="catalog-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 4: What-If Simulator -->
+        <section id="view-simulator" class="view" hidden aria-labelledby="page-title">
+          <div class="sim-layout">
+            <article class="panel sim-controls">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Scenario Controls</h2>
+                  <p class="panel-desc">Test price changes before approving to live catalog</p>
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label for="sim-product-select">Select SKU</label>
+                <select id="sim-product-select" class="select-input full-width"></select>
+              </div>
+
+              <div class="form-field">
+                <div class="field-row">
+                  <label for="sim-price-slider">Test Selling Price</label>
+                  <strong class="sim-price-readout tabular" id="sim-price-readout">₹0</strong>
+                </div>
+                <input type="range" id="sim-price-slider" class="range-input" min="100" max="5000" step="10" value="1000">
+                <div class="range-bounds">
+                  <span id="sim-floor-label">Floor: ₹0</span>
+                  <span id="sim-mrp-label">MRP: ₹0</span>
+                </div>
+              </div>
+
+              <div class="form-field">
+                <div class="field-row">
+                  <label for="sim-comp-shift">Competitor Price Shift</label>
+                  <span class="tabular" id="sim-comp-shift-readout">0%</span>
+                </div>
+                <input type="range" id="sim-comp-shift" class="range-input" min="-20" max="20" step="1" value="0">
+                <div class="range-bounds">
+                  <span>-20% (price war)</span>
+                  <span>+20% (inflation)</span>
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label for="sim-horizon-select">Forecast Horizon</label>
+                <select id="sim-horizon-select" class="select-input full-width">
+                  <option value="30">30 days</option>
+                  <option value="60">60 days</option>
+                  <option value="90">90 days</option>
+                </select>
+              </div>
+
+              <div class="sim-presets">
+                <button type="button" class="btn btn-secondary btn-sm" id="sim-snap-optimal">Snap to optimal</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="sim-snap-current">Reset current</button>
+              </div>
+
+              <div id="sim-warnings" class="alert-stack" aria-live="polite"></div>
+
+              <div class="sim-apply-box">
+                <button type="button" class="btn btn-primary full-width" id="sim-apply-price-btn">
+                  Apply simulated price to catalog
+                </button>
+              </div>
+
+              <div id="sim-elasticity-meta" class="meta-box"></div>
+            </article>
+
+            <div class="sim-results">
+              <div class="kpi-grid kpi-grid-compact" id="sim-kpis"></div>
+
+              <article class="panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="panel-title">Profit &amp; Demand Elasticity Curve</h2>
+                    <p class="panel-desc">Projected gross profit and units sold across candidate prices</p>
+                  </div>
+                  <div class="legend-inline">
+                    <span class="legend-item"><span class="swatch swatch-primary"></span>Profit curve</span>
+                    <span class="legend-item"><span class="swatch swatch-info"></span>Selected</span>
+                    <span class="legend-item"><span class="swatch swatch-warn"></span>Competitor</span>
+                  </div>
+                </div>
+                <div class="chart-host chart-host-lg" id="sim-curve-chart"></div>
+              </article>
+
+              <article class="panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="panel-title">Competitor Quotes</h2>
+                    <p class="panel-desc">Latest observed market prices for this SKU</p>
+                  </div>
+                </div>
+                <div id="sim-competitors" class="comp-strip"></div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 5: Audit Log -->
+        <section id="view-audit" class="view" hidden aria-labelledby="page-title">
+          <div class="panel panel-flush">
+            <div tabindex="0" role="region" aria-labelledby="audit-table-caption" class="table-wrapper">
+              <table id="audit-table" class="data-table audit-table">
+                <caption id="audit-table-caption" class="visually-hidden">History of approved, overridden, and applied price changes</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Timestamp</th>
+                    <th scope="col">SKU / Product</th>
+                    <th scope="col">Old → New Price</th>
+                    <th scope="col">Margin Shift</th>
+                    <th scope="col">Action</th>
+                    <th scope="col">By</th>
+                    <th scope="col">Rationale</th>
+                  </tr>
+                </thead>
+                <tbody id="audit-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Native Modal: Override Price -->
+  <dialog id="override-dialog" closedby="any" aria-labelledby="override-dialog-title">
+    <form id="override-form" method="dialog" class="dialog-form">
+      <div class="dialog-header">
+        <h1 id="override-dialog-title" class="dialog-title">Override Recommended Price</h1>
+        <button type="submit" value="cancel" class="icon-btn" aria-label="Close dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <p id="override-product-summary" class="dialog-desc"></p>
+      <input type="hidden" id="override-rec-id">
+      <div class="form-field">
+        <label for="override-price-input">Custom Selling Price (₹)</label>
+        <input type="number" id="override-price-input" class="text-input full-width" step="1" min="1" required autofocus>
+        <small id="override-bounds-hint" class="field-hint"></small>
+      </div>
+      <div class="form-field">
+        <label for="override-note-input">Reason / Note (optional)</label>
+        <input type="text" id="override-note-input" class="text-input full-width" placeholder="e.g., Festive sale alignment">
+      </div>
+      <div class="dialog-actions">
+        <button type="submit" value="cancel" class="btn btn-ghost">Cancel</button>
+        <button type="submit" value="confirm" class="btn btn-primary">Apply Override</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Native Modal: Add SKU -->
+  <dialog id="add-sku-dialog" closedby="any" aria-labelledby="add-sku-dialog-title">
+    <form id="add-sku-form" method="dialog" class="dialog-form">
+      <div class="dialog-header">
+        <h1 id="add-sku-dialog-title" class="dialog-title">Add New SKU</h1>
+        <button type="submit" value="cancel" class="icon-btn" aria-label="Close dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-field">
+          <label for="new-sku">SKU Code</label>
+          <input type="text" id="new-sku" class="text-input full-width" placeholder="ELC-1099" required autofocus>
+        </div>
+        <div class="form-field">
+          <label for="new-category">Category</label>
+          <select id="new-category" class="select-input full-width" required>
+            <option value="Electronics">Electronics</option>
+            <option value="Home & Kitchen">Home &amp; Kitchen</option>
+            <option value="Personal Care">Personal Care</option>
+            <option value="Apparel">Apparel</option>
+            <option value="Essentials">Essentials</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-field">
+        <label for="new-name">Product Name</label>
+        <input type="text" id="new-name" class="text-input full-width" placeholder="Smart Desk Lamp" required>
+      </div>
+      <div class="form-grid-3">
+        <div class="form-field">
+          <label for="new-cost">COGS (₹)</label>
+          <input type="number" id="new-cost" class="text-input full-width" min="1" step="0.01" required>
+        </div>
+        <div class="form-field">
+          <label for="new-price">Current Price (₹)</label>
+          <input type="number" id="new-price" class="text-input full-width" min="1" step="0.01" required>
+        </div>
+        <div class="form-field">
+          <label for="new-mrp">MRP (₹)</label>
+          <input type="number" id="new-mrp" class="text-input full-width" min="1" step="0.01" required>
+        </div>
+      </div>
+      <div class="form-grid-3">
+        <div class="form-field">
+          <label for="new-fee">Platform Fee %</label>
+          <input type="number" id="new-fee" class="text-input full-width" value="12" min="0" max="50" step="0.5">
+        </div>
+        <div class="form-field">
+          <label for="new-ship">Shipping (₹)</label>
+          <input type="number" id="new-ship" class="text-input full-width" value="45" min="0" step="1">
+        </div>
+        <div class="form-field">
+          <label for="new-stock">Stock Qty</label>
+          <input type="number" id="new-stock" class="text-input full-width" value="80" min="0" step="1">
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="submit" value="cancel" class="btn btn-ghost">Cancel</button>
+        <button type="submit" value="confirm" class="btn btn-primary">Create SKU</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Native Modal: Import CSV -->
+  <dialog id="import-csv-dialog" closedby="any" aria-labelledby="import-csv-dialog-title">
+    <form id="import-csv-form" method="dialog" class="dialog-form">
+      <div class="dialog-header">
+        <h1 id="import-csv-dialog-title" class="dialog-title">Import Catalog CSV</h1>
+        <button type="submit" value="cancel" class="icon-btn" aria-label="Close dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <p class="dialog-desc">Required columns: <code>sku, name, category, cost_price, current_price, mrp</code>. Optional: <code>platform_fee_pct, shipping_cost, min_margin_pct, stock_qty</code>.</p>
+      <div class="form-field">
+        <label for="csv-file-input">Choose CSV file</label>
+        <input type="file" id="csv-file-input" class="file-input" accept=".csv,text/csv" required autofocus>
+      </div>
+      <div class="dialog-actions">
+        <button type="submit" value="cancel" class="btn btn-ghost">Cancel</button>
+        <button type="submit" value="confirm" class="btn btn-primary">Upload &amp; Import</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Toast stack & screen reader live announcer -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="false"></div>
+  <div id="sr-status" class="visually-hidden" role="status" aria-live="polite"></div>
+
+  <script src="/static/charts.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
